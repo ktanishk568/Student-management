@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management System</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; color: var(--primary); }
+    .container { max-width: 1120px; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 6px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: #475569; }
+    button.danger { background: var(--danger); }
+    button.small { padding: 5px 10px; font-size: 12px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .status { margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .status.error { color: var(--danger); }
+    .status.ok { color: #15803d; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; background: #f8fafc; }
+    .hidden { display: none; }
+    .demo-hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Student Management System</h1>
+    <div class="row" id="userBar">
+      <span id="userInfo" class="badge hidden"></span>
+      <button id="logoutBtn" class="secondary small hidden" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="authCard" class="card">
+      <h2 style="margin-top:0">Login or Register</h2>
+      <div class="grid">
+        <div>
+          <label>Email</label>
+          <input id="authEmail" type="email" placeholder="admin@school.edu" value="admin@school.edu" />
+        </div>
+        <div>
+          <label>Password</label>
+          <input id="authPassword" type="password" placeholder="Password" value="admin123" />
+        </div>
+        <div>
+          <label>Role (for Register)</label>
+          <select id="authRole">
+            <option value="admin">Admin</option>
+            <option value="student">Student</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button onclick="login()">Login</button>
+        <button class="secondary" onclick="registerUser()">Register</button>
+      </div>
+      <div class="demo-hint">
+        Demo accounts: <b>admin@school.edu</b> / <b>admin123</b> (full CRUD) &bull;
+        <b>student@school.edu</b> / <b>student123</b> (view only)
+      </div>
+      <div id="authStatus" class="status"></div>
+    </div>
+
+    <div id="appSection" class="hidden">
+      <div id="adminFormCard" class="card hidden">
+        <h3 style="margin-top:0" id="formTitle">Add Student</h3>
+        <input type="hidden" id="editId" />
+        <div class="grid">
+          <div><label>Name</label><input id="sName" placeholder="Full name" /></div>
+          <div><label>Email</label><input id="sEmail" type="email" placeholder="student@school.edu" /></div>
+          <div><label>Age</label><input id="sAge" type="number" min="1" max="150" placeholder="20" /></div>
+          <div><label>Marks</label><input id="sMarks" type="number" min="0" step="0.1" placeholder="85" /></div>
+          <div><label>City</label><input id="sCity" placeholder="Mumbai" /></div>
+          <div><label>Department</label><input id="sDept" placeholder="Computer Science" /></div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button onclick="saveStudent()">Save Student</button>
+          <button class="secondary hidden" id="cancelEditBtn" onclick="resetForm()">Cancel Edit</button>
+        </div>
+        <div id="formStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h3 style="margin:0">Students</h3>
+          <span id="countBadge" class="badge">0 records</span>
+        </div>
+        <div class="grid" style="margin-top:12px">
+          <div><label>Search</label><input id="fSearch" placeholder="Name, email, city..." /></div>
+          <div><label>City</label><input id="fCity" placeholder="e.g. Mumbai" /></div>
+          <div><label>Department</label><input id="fDept" placeholder="e.g. Computer Science" /></div>
+          <div><label>Marks &gt;</label><input id="fMinMarks" type="number" placeholder="e.g. 75" /></div>
+          <div><label>Min Age</label><input id="fMinAge" type="number" placeholder="18" /></div>
+          <div><label>Max Age</label><input id="fMaxAge" type="number" placeholder="25" /></div>
+          <div>
+            <label>Sort Marks</label>
+            <select id="fOrder">
+              <option value="">Default (ID)</option>
+              <option value="desc">Marks: High to Low</option>
+              <option value="asc">Marks: Low to High</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button onclick="loadStudents()">Apply Filters</button>
+          <button class="secondary" onclick="clearFilters()">Reset</button>
+        </div>
+        <div id="tableStatus" class="status"></div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>Name</th><th>Email</th><th>Age</th><th>Marks</th><th>City</th><th>Department</th><th id="actionsCol">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="studentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('sms_token') || '';
+    let currentUser = JSON.parse(localStorage.getItem('sms_user') || 'null');
+    const studentsById = new Map();
+
+    function setStatus(id, msg, type = '') {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = 'status ' + type;
+    }
+
+    function updateUI() {
+      const loggedIn = Boolean(token && currentUser);
+      document.getElementById('authCard').classList.toggle('hidden', loggedIn);
+      document.getElementById('appSection').classList.toggle('hidden', !loggedIn);
+      document.getElementById('userInfo').classList.toggle('hidden', !loggedIn);
+      document.getElementById('logoutBtn').classList.toggle('hidden', !loggedIn);
+
+      if (loggedIn) {
+        document.getElementById('userInfo').textContent = `${currentUser.email} (${currentUser.role})`;
+        const isAdmin = currentUser.role === 'admin';
+        document.getElementById('adminFormCard').classList.toggle('hidden', !isAdmin);
+        document.getElementById('actionsCol').classList.toggle('hidden', !isAdmin);
+        loadStudents();
+      }
+    }
+
+    async function api(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (options.body) headers['Content-Type'] = 'application/json';
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(path, { ...options, headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    async function login() {
+      try {
+        const email = document.getElementById('authEmail').value;
+        const password = document.getElementById('authPassword').value;
+        const data = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+        });
+        token = data.token;
+        currentUser = data.user;
+        localStorage.setItem('sms_token', token);
+        localStorage.setItem('sms_user', JSON.stringify(currentUser));
+        setStatus('authStatus', '');
+        updateUI();
+      } catch (err) {
+        setStatus('authStatus', err.message, 'error');
+      }
+    }
+
+    async function registerUser() {
+      try {
+        const email = document.getElementById('authEmail').value;
+        const password = document.getElementById('authPassword').value;
+        const role = document.getElementById('authRole').value;
+        const data = await api('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({ email, password, role }),
+        });
+        setStatus('authStatus', `${data.message} Now click Login.`, 'ok');
+      } catch (err) {
+        setStatus('authStatus', err.message, 'error');
+      }
+    }
+
+    function logout() {
+      token = '';
+      currentUser = null;
+      localStorage.removeItem('sms_token');
+      localStorage.removeItem('sms_user');
+      updateUI();
+    }
+
+    async function loadStudents() {
+      try {
+        const params = new URLSearchParams();
+        const search = document.getElementById('fSearch').value.trim();
+        const city = document.getElementById('fCity').value.trim();
+        const department = document.getElementById('fDept').value.trim();
+        const minMarks = document.getElementById('fMinMarks').value.trim();
+        const minAge = document.getElementById('fMinAge').value.trim();
+        const maxAge = document.getElementById('fMaxAge').value.trim();
+        const order = document.getElementById('fOrder').value;
+
+        if (search) params.set('search', search);
+        if (city) params.set('city', city);
+        if (department) params.set('department', department);
+        if (minMarks !== '') params.set('minMarks', minMarks);
+        if (minAge !== '') params.set('minAge', minAge);
+        if (maxAge !== '') params.set('maxAge', maxAge);
+        if (order) {
+          params.set('sortBy', 'marks');
+          params.set('order', order);
+        }
+
+        const qs = params.toString();
+        const data = await api('/api/students' + (qs ? `?${qs}` : ''));
+        document.getElementById('countBadge').textContent = `${data.count} record${data.count === 1 ? '' : 's'}`;
+        const isAdmin = currentUser?.role === 'admin';
+
+        const tbody = document.getElementById('studentsBody');
+        tbody.innerHTML = '';
+        studentsById.clear();
+        for (const s of data.students) {
+          studentsById.set(s.id, s);
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${s.id}</td>
+            <td>${escapeHtml(s.name)}</td>
+            <td>${escapeHtml(s.email)}</td>
+            <td>${s.age}</td>
+            <td>${s.marks}</td>
+            <td>${escapeHtml(s.city)}</td>
+            <td>${escapeHtml(s.department)}</td>
+            ${isAdmin ? `<td>
+              <button class="small secondary" onclick="startEdit(${s.id})">Edit</button>
+              <button class="small danger" onclick="deleteStudent(${s.id})">Delete</button>
+            </td>` : ''}
+          `;
+          tbody.appendChild(tr);
+        }
+        setStatus('tableStatus', '');
+      } catch (err) {
+        if (err.message.toLowerCase().includes('token')) logout();
+        else setStatus('tableStatus', err.message, 'error');
+      }
+    }
+
+    function clearFilters() {
+      ['fSearch', 'fCity', 'fDept', 'fMinMarks', 'fMinAge', 'fMaxAge', 'fOrder'].forEach((id) => {
+        document.getElementById(id).value = '';
+      });
+      loadStudents();
+    }
+
+    function startEdit(id) {
+      const s = studentsById.get(id);
+      if (!s) return;
+      document.getElementById('editId').value = s.id;
+      document.getElementById('formTitle').textContent = `Edit Student #${s.id}`;
+      document.getElementById('sName').value = s.name;
+      document.getElementById('sEmail').value = s.email;
+      document.getElementById('sAge').value = s.age;
+      document.getElementById('sMarks').value = s.marks;
+      document.getElementById('sCity').value = s.city;
+      document.getElementById('sDept').value = s.department;
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      setStatus('formStatus', '');
+    }
+
+    function resetForm() {
+      document.getElementById('editId').value = '';
+      document.getElementById('formTitle').textContent = 'Add Student';
+      ['sName', 'sEmail', 'sAge', 'sMarks', 'sCity', 'sDept'].forEach((id) => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
+
+    async function saveStudent() {
+      try {
+        const editId = document.getElementById('editId').value;
+        const payload = {
+          name: document.getElementById('sName').value,
+          email: document.getElementById('sEmail').value,
+          age: Number(document.getElementById('sAge').value),
+          marks: Number(document.getElementById('sMarks').value),
+          city: document.getElementById('sCity').value,
+          department: document.getElementById('sDept').value,
+        };
+        if (editId) {
+          await api(`/api/students/${editId}`, { method: 'PUT', body: JSON.stringify(payload) });
+          setStatus('formStatus', 'Student updated.', 'ok');
+        } else {
+          await api('/api/students', { method: 'POST', body: JSON.stringify(payload) });
+          setStatus('formStatus', 'Student created.', 'ok');
+        }
+        resetForm();
+        loadStudents();
+      } catch (err) {
+        setStatus('formStatus', err.message, 'error');
+      }
+    }
+
+    async function deleteStudent(id) {
+      try {
+        await api(`/api/students/${id}`, { method: 'DELETE' });
+        loadStudents();
+      } catch (err) {
+        setStatus('tableStatus', err.message, 'error');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>

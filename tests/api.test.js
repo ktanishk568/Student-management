@@ -51,6 +51,19 @@ describe('Student Management System API', () => {
     db.exec('DELETE FROM students; DELETE FROM users;');
   });
 
+  describe('Frontend Dashboard & Health', () => {
+    it('serves the web dashboard at / and health status at /health', async () => {
+      const rootRes = await fetch(`${baseUrl}/`);
+      assert.equal(rootRes.status, 200);
+      const html = await rootRes.text();
+      assert.ok(html.includes('Student Management System'));
+
+      const healthRes = await request('GET', '/health');
+      assert.equal(healthRes.status, 200);
+      assert.equal(healthRes.data.status, 'ok');
+    });
+  });
+
   describe('Authentication & Password Hashing', () => {
     it('registers users with bcrypt-hashed passwords and logs in with JWT', async () => {
       const regAdmin = await request('POST', '/api/auth/register', {
