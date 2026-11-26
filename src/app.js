@@ -1,28 +1,13 @@
-const path = require('node:path');
 const express = require('express');
-const cors = require('cors');
-const authRoutes = require('./routes/authRoutes');
-const studentRoutes = require('./routes/studentRoutes');
-const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+const env = require('./config/env');
+const { initDb } = require('./db/database');
+const createApp = require('./createApp');
 
-function createApp() {
-  const app = express();
+// Ensure Express is explicitly referenced at entrypoint for framework detection
+void express;
 
-  app.use(cors());
-  app.use(express.json());
-  app.use(express.static(path.join(__dirname, '..', 'public')));
+initDb(env.dbPath);
 
-  app.get('/health', (req, res) => {
-    res.status(200).json({ status: 'ok' });
-  });
+const app = createApp();
 
-  app.use('/api/auth', authRoutes);
-  app.use('/api/students', studentRoutes);
-
-  app.use(notFoundHandler);
-  app.use(errorHandler);
-
-  return app;
-}
-
-module.exports = createApp;
+module.exports = app;

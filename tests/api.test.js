@@ -1,8 +1,8 @@
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const { initDb, getDb, closeDb } = require('../src/db/database');
-const createApp = require('../src/app');
+const createApp = require('../src/createApp');
 
 let server;
 let baseUrl;
