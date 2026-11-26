@@ -30,6 +30,10 @@ npm run seed           # Optional: populate sample admin/student accounts and st
 npm start
 ```
 
+Once running:
+- **Web Dashboard:** `http://localhost:3000`
+- **Health Check:** `http://localhost:3000/health`
+
 Run automated tests:
 
 ```bash
